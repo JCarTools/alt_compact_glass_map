@@ -5,12 +5,13 @@
   const slots = new Map();
   let settings = store.load();
   let mode = 'radar';
+  let editing = preview;
   function apply(value) {
     settings = store.normalize(value);
     store.widgets.forEach(({ id }) => {
       const element = document.getElementById(id);
       const item = settings.profiles[mode].widgets[id];
-      element.classList.toggle('user-hidden', !item.visible);
+      element.classList.toggle('user-hidden', editing ? !store.available(mode, id) : !item.visible);
       const custom = item.x !== null && item.y !== null;
       let slot = slots.get(id);
       if (custom && !slot) {
@@ -41,16 +42,32 @@
     apply(settings);
   });
   function setPreviewMode(nextMode) {
-    if (!preview || !store.modes.includes(nextMode) || mode === nextMode) return;
-    window.onAndroidEvent('hud', { hudSenderType: 'NAVI', naviOn: nextMode === 'navigation', turnType: 3, turnDist: 350, nextRoad: 'Улица', speedLimit: 60 });
+    if (!preview || !store.modes.includes(nextMode)) return;
+    window.HUDDemo.setMode(nextMode);
+  }
+  function syncEditing() {
+    if (preview || !window.HUDDemo) return;
+    const nextMode = store.editingMode();
+    editing = nextMode !== null;
+    document.body.classList.toggle('layout-editing', editing);
+    window.HUDDemo.setMode(nextMode);
+    apply(settings);
+  }
+  function updateClock() {
+    const now = new Date();
+    const value = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
+    const clock = document.getElementById('clockWidget');
+    if (clock.textContent !== value) clock.textContent = value;
   }
   window.addEventListener('DOMContentLoaded', () => {
     if (preview) {
       document.body.classList.add('layout-preview');
-      window.onAndroidEvent('hud', { hudSenderType: 'NAVI', naviOn: true, turnType: 3, turnDist: 350, nextRoad: 'Улица', speedLimit: 60 });
-      window.onAndroidEvent('hud', { hudSenderType: 'ARAD', aradarOn: true, remainDist: 500, speedLimit: 60 });
-      window.onAndroidEvent('GPSSignalQuality', { updateSignalQuality: 85 });
+      setPreviewMode('navigation');
     }
+    syncEditing();
+    updateClock();
+    const timer = window.setInterval(() => { updateClock(); syncEditing(); }, 1000);
+    window.addEventListener('pagehide', () => window.clearInterval(timer));
     apply(settings);
     const observer = new ResizeObserver(() => apply(settings));
     store.widgets.forEach(({ id }) => observer.observe(document.getElementById(id)));
@@ -61,7 +78,9 @@
   });
   window.addEventListener('resize', () => apply(settings));
   window.addEventListener('hud-settings', event => apply(event.detail));
+  window.addEventListener('hud-editing', syncEditing);
   window.addEventListener('storage', event => {
     if (event.key === store.key || event.key === null) apply(store.load());
+    if (event.key === store.previewKey || event.key === null) syncEditing();
   });
 })();

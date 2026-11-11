@@ -2,6 +2,7 @@
   'use strict';
 
   document.getElementById('backButton').addEventListener('click', function () {
+    window.stopHUDEditing?.();
     // Catalog settings run in HudWidgetSettingsFragment, whose onClose
     // callback finishes the native settings activity.
     if (!window.androidApi) {
@@ -28,6 +29,18 @@
   const frame = $('preview');
   let settings = store.load();
   let mode = 'navigation';
+  let editingTimer = null;
+  function startEditing() {
+    store.setEditingMode(mode);
+    if (editingTimer === null) editingTimer = window.setInterval(() => store.setEditingMode(mode), 2000);
+  }
+  window.stopHUDEditing = () => {
+    if (editingTimer !== null) window.clearInterval(editingTimer);
+    editingTimer = null;
+    store.setEditingMode(null);
+  };
+  window.addEventListener('pagehide', () => window.stopHUDEditing());
+  window.addEventListener('pageshow', startEditing);
   let selected = store.widgets[0].id;
   let ratio = 1;
   let drag = null;
@@ -78,7 +91,7 @@
     if (!api()) return;
     handles.forEach((handle, id) => {
       const rect = api().rect(id);
-      handle.hidden = !store.available(mode, id) || !settings.profiles[mode].widgets[id].visible;
+      handle.hidden = !store.available(mode, id);
       handle.classList.toggle('selected', id === selected);
       Object.assign(handle.style, { left: rect.x + 'px', top: rect.y + 'px', width: rect.width + 'px', height: rect.height + 'px' });
     });
@@ -157,13 +170,14 @@
     button.addEventListener('click', () => {
       if (drag) { drag = null; persist(); }
       mode = button.dataset.layoutMode;
+      store.setEditingMode(mode);
       if (!store.available(mode, selected)) selected = 'hudPanelTop';
       document.querySelectorAll('[data-layout-mode]').forEach(option => {
         option.setAttribute('aria-pressed', String(option.dataset.layoutMode === mode));
       });
       $('modeHint').textContent = mode === 'navigation'
-        ? 'Навигация включена: доступны все блоки. Настройки каждого режима сохраняются отдельно.'
-        : 'Навигация выключена: антирадар и GPS. Настройки каждого режима сохраняются отдельно.';
+        ? 'Полная навигация: навигация, камера, карта, GPS и часы показаны принудительно.'
+        : 'Только камера: камера, GPS и часы показаны принудительно. Навигация и карта скрыты.';
       render();
     });
   });
@@ -173,4 +187,5 @@
     if (event.key === store.key || event.key === null) { settings = store.load(); render(); }
   });
   refreshControls();
+  startEditing();
 })();

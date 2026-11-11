@@ -136,7 +136,32 @@ function test(){
     setGpsLevel(65);
 }
 
-window.onAndroidEvent = function(type,data){
+const liveEvents = new Map();
+let demoMode = null;
+window.onAndroidEvent = function(type, data) {
+    if (type === 'hud' || type === 'GPSSignalQuality') {
+        liveEvents.set(type === 'hud' ? data.hudSenderType : type, { type, data });
+        if (demoMode) return;
+    }
+    handleAndroidEvent(type, data);
+};
+window.HUDDemo = {
+    setMode(mode) {
+        if (demoMode === mode) return;
+        demoMode = mode;
+        if (mode) {
+            handleAndroidEvent('hud', { hudSenderType: 'NAVI', naviOn: mode === 'navigation', turnType: 3, turnDist: 350, nextRoad: 'Улица', speedLimit: 60 });
+            handleAndroidEvent('hud', { hudSenderType: 'ARAD', aradarOn: true, remainDist: 500, speedLimit: 60 });
+            handleAndroidEvent('GPSSignalQuality', { updateSignalQuality: 85 });
+        } else {
+            handleAndroidEvent('hud', { hudSenderType: 'NAVI', naviOn: false });
+            handleAndroidEvent('hud', { hudSenderType: 'ARAD', aradarOn: false });
+            setGpsLevel(null);
+            liveEvents.forEach(event => handleAndroidEvent(event.type, event.data));
+        }
+    }
+};
+function handleAndroidEvent(type,data){
 
       if(type === "miniMapFrame"){
         const image = document.getElementById("routeMapImage");

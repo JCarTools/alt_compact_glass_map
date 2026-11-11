@@ -15,16 +15,17 @@
     <section class="preview-panel">
       <div class="section-heading"><h2>Расположение элементов</h2><span>Предпросмотр · 1000 × 560</span></div>
       <div class="mode-switch" role="group" aria-label="Режим расположения">
-        <button type="button" data-layout-mode="navigation" aria-pressed="true">Навигация</button>
-        <button type="button" data-layout-mode="radar" aria-pressed="false">Только антирадар</button>
+        <button type="button" data-layout-mode="navigation" aria-pressed="true">Полная навигация</button>
+        <button type="button" data-layout-mode="radar" aria-pressed="false">Только камера</button>
       </div>
-      <p id="modeHint">Навигация включена: доступны все блоки. Настройки каждого режима сохраняются отдельно.</p>
+      <p id="modeHint">Полная навигация: навигация, камера, карта, GPS и часы показаны принудительно.</p>
       <p>Перетащите элемент мышью или пальцем. Размер и точное положение задаются справа.</p>
       <div id="previewArea"><div id="canvas"><iframe id="preview" src="index.html?preview=1" title="Предпросмотр HUD" tabindex="-1"></iframe><div id="handles"></div></div></div>
-      <p class="hint">В HUD элементы появляются при получении данных. Здесь показаны демонстрационные значения.</p>
+      <p class="hint">Пока открыты настройки, на проекции и здесь показаны все виджеты выбранного режима, даже выключенные. Данные демонстрационные, часы показывают время устройства. После закрытия вернутся реальные данные и сохранённая видимость.</p>
     </section>
     <aside>
       <h2>Элементы</h2>
+      <p>Флажки задают видимость после выхода из настроек.</p>
       <div class="actions"><button id="showAll">Показать все</button><button id="hideAll">Скрыть все</button></div>
       <div id="widgetList"></div>
       <fieldset><legend id="selectedName">Навигация</legend>

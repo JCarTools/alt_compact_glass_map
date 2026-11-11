@@ -1,11 +1,13 @@
 (function () {
   'use strict';
   const key = 'altCompactGlassSettings';
+  const previewKey = key + ':editing';
   const widgets = [
     { id: 'hudPanel', name: 'Навигация' },
-    { id: 'hudPanelTop', name: 'Радар' },
+    { id: 'hudPanelTop', name: 'Камера' },
     { id: 'gpsWidget', name: 'Сигнал GPS' },
-    { id: 'routeMap', name: 'Мини-карта' }
+    { id: 'routeMap', name: 'Мини-карта' },
+    { id: 'clockWidget', name: 'Часы' }
   ];
   const clamp = (value, min, max, fallback) => Number.isFinite(value) ? Math.min(max, Math.max(min, value)) : fallback;
   const modes = ['navigation', 'radar'];
@@ -43,5 +45,18 @@
     window.dispatchEvent(new CustomEvent('hud-settings', { detail: settings }));
     return true;
   }
-  window.HUDSettings = { key, widgets, modes, modeForState, available, normalize, load, save };
+  function editingMode() {
+    try {
+      const session = JSON.parse(localStorage.getItem(previewKey));
+      return session && session.expires > Date.now() && modes.includes(session.mode) ? session.mode : null;
+    } catch (_) { return null; }
+  }
+  function setEditingMode(mode) {
+    try {
+      if (modes.includes(mode)) localStorage.setItem(previewKey, JSON.stringify({ mode, expires: Date.now() + 6000 }));
+      else localStorage.removeItem(previewKey);
+    } catch (_) { return; }
+    window.dispatchEvent(new CustomEvent('hud-editing'));
+  }
+  window.HUDSettings = { key, previewKey, widgets, modes, modeForState, available, normalize, load, save, editingMode, setEditingMode };
 })();
