@@ -75,7 +75,7 @@
   function refreshControls() {
     const item = settings.profiles[mode].widgets[selected];
     const pos = position(selected);
-    $('selectedName').textContent = store.widgets.find(w => w.id === selected).name;
+    $('selectedName').textContent = store.widgets.find(w => w.id === selected).name + (store.isShared(selected) ? ' · во всех режимах' : '');
     $('scale').value = item.scale * 100;
     $('scaleValue').textContent = Math.round(item.scale * 100) + '%';
     $('posX').value = pos.x.toFixed(1);
@@ -104,7 +104,7 @@
   }
   function update(patch, save = true) {
     const pos = position(selected);
-    settings.profiles[mode].widgets[selected] = { ...settings.profiles[mode].widgets[selected], ...pos, ...patch };
+    Object.assign(settings.profiles[mode].widgets[selected], pos, patch);
     settings = store.normalize(settings);
     render();
     if (save) persist();
@@ -115,6 +115,7 @@
     row.className = 'widget-row';
     const checkbox = document.createElement('input');
     checkbox.type = 'checkbox';
+    checkbox.disabled = store.isShared(id);
     checkbox.setAttribute('aria-label', 'Показывать: ' + name);
     const button = document.createElement('button');
     button.textContent = name;
@@ -161,11 +162,24 @@
       update({ [index ? 'y' : 'x']: $(id).valueAsNumber });
     };
   });
-  function visibility(visible) { store.widgets.forEach(({ id }) => { if (store.available(mode, id)) settings.profiles[mode].widgets[id].visible = visible; }); render(); persist(); }
+  function visibility(visible) {
+    store.widgets.forEach(({ id }) => {
+      if (store.available(mode, id) && !store.isShared(id)) {
+        settings.profiles[mode].widgets[id].visible = visible;
+      }
+    });
+    render(); persist();
+  }
   $('showAll').onclick = () => visibility(true);
   $('hideAll').onclick = () => visibility(false);
-  $('resetOne').onclick = () => { settings.profiles[mode].widgets[selected] = store.normalize(null).profiles[mode].widgets[selected]; render(); persist(); };
-  $('resetAll').onclick = () => { settings.profiles[mode] = store.normalize(null).profiles[mode]; render(); persist(); };
+  $('resetOne').onclick = () => { Object.assign(settings.profiles[mode].widgets[selected], store.normalize(null).profiles[mode].widgets[selected]); render(); persist(); };
+  $('resetAll').onclick = () => {
+    const defaults = store.normalize(null);
+    store.widgets.forEach(({ id }) => {
+      if (!store.isShared(id)) Object.assign(settings.profiles[mode].widgets[id], defaults.profiles[mode].widgets[id]);
+    });
+    render(); persist();
+  };
   document.querySelectorAll('[data-layout-mode]').forEach(button => {
     button.addEventListener('click', () => {
       if (drag) { drag = null; persist(); }

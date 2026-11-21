@@ -11,6 +11,8 @@
   ];
   const clamp = (value, min, max, fallback) => Number.isFinite(value) ? Math.min(max, Math.max(min, value)) : fallback;
   const modes = ['navigation', 'radar'];
+  const sharedIds = ['gpsWidget', 'clockWidget'];
+  const isShared = id => sharedIds.includes(id);
   function normalizeWidgets(value) {
     const result = {};
     widgets.forEach(({ id }) => {
@@ -25,10 +27,18 @@
     return result;
   }
   function normalize(value) {
-    const result = { version: 2, profiles: {} };
+    const result = { version: 3, profiles: {}, shared: {} };
     modes.forEach(mode => {
       // Copy the old shared layout into both profiles without sharing objects.
       result.profiles[mode] = { widgets: normalizeWidgets(value?.profiles?.[mode]?.widgets ?? value?.widgets) };
+    });
+    sharedIds.forEach(id => {
+      // Prefer the existing navigation layout when migrating separate profiles.
+      const source = value?.shared?.[id] ?? value?.profiles?.navigation?.widgets?.[id]
+        ?? value?.profiles?.radar?.widgets?.[id] ?? value?.widgets?.[id];
+      result.shared[id] = normalizeWidgets({ [id]: source })[id];
+      result.shared[id].visible = true;
+      modes.forEach(mode => { result.profiles[mode].widgets[id] = result.shared[id]; });
     });
     return result;
   }
@@ -58,5 +68,5 @@
     } catch (_) { return; }
     window.dispatchEvent(new CustomEvent('hud-editing'));
   }
-  window.HUDSettings = { key, previewKey, widgets, modes, modeForState, available, normalize, load, save, editingMode, setEditingMode };
+  window.HUDSettings = { key, previewKey, widgets, modes, isShared, modeForState, available, normalize, load, save, editingMode, setEditingMode };
 })();

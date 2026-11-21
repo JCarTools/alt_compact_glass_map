@@ -18,24 +18,11 @@
 
     };
 
-  let gpsInitialized = false
-
   function setGpsLevel(value){
 
       const gps = document.getElementById("gpsWidget")
-
-      // если вообще нет значения → скрываем
-      if(value === null || value === undefined){
-          gps.classList.remove("visible")
-          gpsInitialized = false
-          return
-      }
-
-      // первое появление
-      if(!gpsInitialized){
-          gps.classList.add("visible")
-          gpsInitialized = true
-      }
+      const hasSignal = value != null && Number.isFinite(Number(value));
+      gps.classList.toggle("visible", hasSignal);
 
       gps.classList.remove(
           "level-1",
@@ -45,6 +32,8 @@
           "level-5",
           "low"
       )
+
+      if (!hasSignal) return;
 
       if(value < 14){
           gps.classList.add("low")
