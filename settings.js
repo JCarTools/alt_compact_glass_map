@@ -47,6 +47,8 @@
   let saveFrame = null;
   const handles = new Map();
   const rows = new Map();
+  const coordinateFormat = new Intl.NumberFormat('ru-RU', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  const sizeFormat = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 1 });
   const api = () => frame.contentWindow.HUDLayout;
   function persist() {
     if (saveFrame !== null) {
@@ -72,6 +74,22 @@
     const rect = api()?.rect(id);
     return { x: item.x ?? (rect ? rect.x / 10 : 0), y: item.y ?? (rect ? rect.y / 5.6 : 0) };
   }
+  function refreshReadout(id, rect) {
+    const { dimensions, coordinates } = rows.get(id);
+    const scale = sizeFormat.format(settings.profiles[mode].widgets[id].scale * 100) + '%';
+    let positionText = 'X — · Y —';
+    let sizeText = scale;
+    if (rect && store.available(mode, id)) {
+      const x = coordinateFormat.format(rect.x / 10);
+      const y = coordinateFormat.format(rect.y / 5.6);
+      positionText = `X ${x}% · Y ${y}%`;
+      const width = Math.round(rect.width);
+      const height = Math.round(rect.height);
+      sizeText += ` · ${width} × ${height} px`;
+    }
+    if (coordinates.textContent !== positionText) coordinates.textContent = positionText;
+    if (dimensions.textContent !== sizeText) dimensions.textContent = sizeText;
+  }
   function refreshControls() {
     const item = settings.profiles[mode].widgets[selected];
     const pos = position(selected);
@@ -87,12 +105,14 @@
       button.setAttribute('aria-pressed', String(id === selected));
     });
   }
-  function refreshHandles() {
-    if (!api()) return;
+  function refreshGeometry() {
+    const previewLayout = api();
     handles.forEach((handle, id) => {
-      const rect = api().rect(id);
-      handle.hidden = !store.available(mode, id);
+      const rect = previewLayout?.rect(id);
+      refreshReadout(id, rect);
+      handle.hidden = !rect || !store.available(mode, id);
       handle.classList.toggle('selected', id === selected);
+      if (!rect) return;
       Object.assign(handle.style, { left: rect.x + 'px', top: rect.y + 'px', width: rect.width + 'px', height: rect.height + 'px' });
     });
   }
@@ -100,7 +120,7 @@
     api()?.setPreviewMode(mode);
     api()?.apply(settings);
     refreshControls();
-    refreshHandles();
+    refreshGeometry();
   }
   function update(patch, save = true) {
     const pos = position(selected);
@@ -121,9 +141,14 @@
     button.textContent = name;
     button.onclick = () => { selected = id; render(); };
     checkbox.onchange = () => { settings.profiles[mode].widgets[id].visible = checkbox.checked; render(); persist(); };
-    row.append(checkbox, button);
+    const metrics = document.createElement('span');
+    metrics.className = 'widget-metrics';
+    const coordinates = document.createElement('span');
+    const dimensions = document.createElement('span');
+    metrics.append(coordinates, dimensions);
+    row.append(checkbox, button, metrics);
     $('widgetList').append(row);
-    rows.set(id, { row, checkbox, button });
+    rows.set(id, { row, checkbox, button, coordinates, dimensions });
     const handle = document.createElement('button');
     handle.className = 'handle';
     handle.setAttribute('aria-label', 'Переместить: ' + name);
@@ -196,10 +221,13 @@
     });
   });
   new ResizeObserver(() => { ratio = $('previewArea').clientWidth / 1000; $('canvas').style.transform = `scale(${ratio})`; }).observe($('previewArea'));
-  frame.addEventListener('load', () => { render(); setTimeout(refreshHandles, 500); });
+  frame.addEventListener('load', () => {
+    frame.contentWindow.addEventListener('hud-preview-geometry', refreshGeometry);
+    render();
+  });
   window.addEventListener('storage', event => {
     if (event.key === store.key || event.key === null) { settings = store.load(); render(); }
   });
-  refreshControls();
+  render();
   startEditing();
 })();

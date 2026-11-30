@@ -69,7 +69,10 @@
     const timer = window.setInterval(() => { updateClock(); syncEditing(); }, 1000);
     window.addEventListener('pagehide', () => window.clearInterval(timer));
     apply(settings);
-    const observer = new ResizeObserver(() => apply(settings));
+    const observer = new ResizeObserver(() => {
+      apply(settings);
+      if (preview) window.dispatchEvent(new CustomEvent('hud-preview-geometry'));
+    });
     store.widgets.forEach(({ id }) => observer.observe(document.getElementById(id)));
     window.HUDLayout = { apply, setPreviewMode, rect(id) {
       const r = document.getElementById(id).getBoundingClientRect();
