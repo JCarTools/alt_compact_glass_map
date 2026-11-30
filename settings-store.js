@@ -37,7 +37,6 @@
       const source = value?.shared?.[id] ?? value?.profiles?.navigation?.widgets?.[id]
         ?? value?.profiles?.radar?.widgets?.[id] ?? value?.widgets?.[id];
       result.shared[id] = normalizeWidgets({ [id]: source })[id];
-      result.shared[id].visible = true;
       modes.forEach(mode => { result.profiles[mode].widgets[id] = result.shared[id]; });
     });
     return result;

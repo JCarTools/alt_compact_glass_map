@@ -135,7 +135,6 @@
     row.className = 'widget-row';
     const checkbox = document.createElement('input');
     checkbox.type = 'checkbox';
-    checkbox.disabled = store.isShared(id);
     checkbox.setAttribute('aria-label', 'Показывать: ' + name);
     const button = document.createElement('button');
     button.textContent = name;
@@ -189,7 +188,7 @@
   });
   function visibility(visible) {
     store.widgets.forEach(({ id }) => {
-      if (store.available(mode, id) && !store.isShared(id)) {
+      if (store.available(mode, id)) {
         settings.profiles[mode].widgets[id].visible = visible;
       }
     });
