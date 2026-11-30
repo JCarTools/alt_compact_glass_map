@@ -22,6 +22,22 @@
       <p>Перетащите элемент мышью или пальцем. Размер и точное положение задаются справа.</p>
       <div id="previewArea"><div id="canvas"><iframe id="preview" src="index.html?preview=1" title="Предпросмотр HUD" tabindex="-1"></iframe><div id="handles"></div></div></div>
       <p class="hint">Пока открыты настройки, на проекции и здесь показаны все виджеты выбранного режима, даже выключенные. Данные демонстрационные, часы показывают время устройства. После закрытия вернутся реальные данные и сохранённая видимость.</p>
+      <section class="presets" aria-labelledby="presetTitle">
+        <h2 id="presetTitle">Пресеты раскладки</h2>
+        <p>Каждый пресет хранит положение и размер виджетов в обоих режимах.</p>
+        <form id="presetForm" class="preset-controls">
+          <label>Название пресета<input id="presetName" type="text" maxlength="60" required></label>
+          <button type="submit">Сохранить текущую раскладку</button>
+        </form>
+        <div class="preset-controls">
+          <label>Сохранённые пресеты<select id="presetList" disabled></select></label>
+          <div class="preset-actions">
+            <button id="applyPreset" type="button" disabled>Применить</button>
+            <button id="deletePreset" type="button" class="preset-delete" disabled>Удалить</button>
+          </div>
+        </div>
+        <p id="presetStatus" role="status" aria-live="polite"></p>
+      </section>
     </section>
     <aside>
       <h2>Элементы</h2>

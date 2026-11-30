@@ -50,11 +50,14 @@
   const coordinateFormat = new Intl.NumberFormat('ru-RU', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   const sizeFormat = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 1 });
   const api = () => frame.contentWindow.HUDLayout;
-  function persist() {
+  function cancelPendingSave() {
     if (saveFrame !== null) {
       window.cancelAnimationFrame(saveFrame);
       saveFrame = null;
     }
+  }
+  function persist() {
+    cancelPendingSave();
     $('status').textContent = store.save(settings)
       ? 'Настройки сохранены'
       : 'Не удалось сохранить. Проверьте доступ к хранилищу браузера.';
@@ -204,6 +207,70 @@
     });
     render(); persist();
   };
+  const presetName = $('presetName');
+  const presetList = $('presetList');
+  const presetStatus = $('presetStatus');
+  const applyPresetButton = $('applyPreset');
+  const deletePresetButton = $('deletePreset');
+
+  function refreshPresets(selectedId = presetList.value) {
+    const presets = store.loadPresets();
+    const options = presets.map(preset => {
+      const option = document.createElement('option');
+      option.value = preset.id;
+      option.textContent = preset.name;
+      return option;
+    });
+    if (!options.length) {
+      const option = document.createElement('option');
+      option.value = '';
+      option.textContent = 'Нет сохранённых пресетов';
+      options.push(option);
+    }
+    presetList.replaceChildren(...options);
+    presetList.value = presets.some(preset => preset.id === selectedId) ? selectedId : options[0].value;
+    presetList.disabled = applyPresetButton.disabled = deletePresetButton.disabled = !presets.length;
+  }
+
+  $('presetForm').addEventListener('submit', event => {
+    event.preventDefault();
+    const result = store.savePreset(presetName.value, settings);
+    if (!result.ok) {
+      const messages = {
+        'invalid-name': 'Укажите название пресета длиной до 60 символов.',
+        'duplicate-name': 'Пресет с таким названием уже есть.'
+      };
+      presetStatus.textContent = messages[result.reason] || 'Не удалось сохранить пресет.';
+      return;
+    }
+    presetName.value = '';
+    refreshPresets(result.id);
+    presetStatus.textContent = 'Пресет сохранён.';
+  });
+  presetList.addEventListener('change', () => { presetStatus.textContent = ''; });
+  applyPresetButton.onclick = () => {
+    const next = store.applyPreset(settings, presetList.value);
+    if (!next) {
+      refreshPresets();
+      presetStatus.textContent = 'Пресет больше не доступен.';
+      return;
+    }
+    if (!store.save(next)) {
+      presetStatus.textContent = 'Не удалось применить пресет.';
+      return;
+    }
+    cancelPendingSave();
+    drag = null;
+    settings = next;
+    render();
+    presetStatus.textContent = 'Пресет применён в обоих режимах.';
+  };
+  deletePresetButton.onclick = () => {
+    const result = store.deletePreset(presetList.value);
+    refreshPresets();
+    presetStatus.textContent = result.ok ? 'Пресет удалён.' : 'Не удалось удалить пресет.';
+  };
+
   document.querySelectorAll('[data-layout-mode]').forEach(button => {
     button.addEventListener('click', () => {
       if (drag) { drag = null; persist(); }
@@ -226,7 +293,9 @@
   });
   window.addEventListener('storage', event => {
     if (event.key === store.key || event.key === null) { settings = store.load(); render(); }
+    if (event.key === store.presetsKey || event.key === null) refreshPresets();
   });
+  refreshPresets();
   render();
   startEditing();
 })();

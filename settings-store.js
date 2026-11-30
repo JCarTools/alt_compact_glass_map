@@ -2,6 +2,8 @@
   'use strict';
   const key = 'altCompactGlassSettings';
   const previewKey = key + ':editing';
+  const presetsKey = key + ':presets';
+  const presetNameLimit = 60;
   const widgets = [
     { id: 'hudPanel', name: 'Навигация' },
     { id: 'hudPanelTop', name: 'Камера' },
@@ -54,6 +56,68 @@
     window.dispatchEvent(new CustomEvent('hud-settings', { detail: settings }));
     return true;
   }
+  function snapshotLayout(value) {
+    const settings = normalize(value);
+    const layout = { profiles: {}, shared: {} };
+    const geometry = ({ x, y, scale }) => ({ x, y, scale });
+    for (const mode of modes) {
+      const profile = { widgets: {} };
+      for (const { id } of widgets) {
+        if (!isShared(id)) profile.widgets[id] = geometry(settings.profiles[mode].widgets[id]);
+      }
+      layout.profiles[mode] = profile;
+    }
+    for (const id of sharedIds) layout.shared[id] = geometry(settings.shared[id]);
+    return layout;
+  }
+  function readPresets() {
+    const saved = JSON.parse(localStorage.getItem(presetsKey) ?? '[]');
+    if (!Array.isArray(saved)) throw new TypeError('Expected an array of HUD presets');
+    return saved.filter(preset => typeof preset?.id === 'string' && typeof preset.name === 'string'
+      && preset.layout?.profiles && preset.layout?.shared);
+  }
+  function loadPresets() {
+    try { return readPresets(); }
+    catch (_) { return []; }
+  }
+  function savePreset(name, settings) {
+    name = typeof name === 'string' ? name.trim() : '';
+    if (!name || name.length > presetNameLimit) return { ok: false, reason: 'invalid-name' };
+    try {
+      const presets = readPresets();
+      if (presets.some(preset => preset.name.toLowerCase() === name.toLowerCase())) {
+        return { ok: false, reason: 'duplicate-name' };
+      }
+      const id = Date.now().toString(36) + '-' + Math.random().toString(36).slice(2);
+      presets.push({ id, name, layout: snapshotLayout(settings) });
+      localStorage.setItem(presetsKey, JSON.stringify(presets));
+      return { ok: true, id };
+    } catch (_) { return { ok: false, reason: 'storage' }; }
+  }
+  function deletePreset(id) {
+    try {
+      const presets = readPresets();
+      const index = presets.findIndex(preset => preset.id === id);
+      if (index === -1) return { ok: false, reason: 'not-found' };
+      presets.splice(index, 1);
+      localStorage.setItem(presetsKey, JSON.stringify(presets));
+      return { ok: true };
+    } catch (_) { return { ok: false, reason: 'storage' }; }
+  }
+  function applyPreset(value, id) {
+    const preset = loadPresets().find(item => item.id === id);
+    if (!preset) return null;
+
+    const settings = normalize(value);
+    const layout = snapshotLayout(preset.layout);
+    for (const mode of modes) {
+      for (const [widgetId, geometry] of Object.entries(layout.profiles[mode].widgets)) {
+        Object.assign(settings.profiles[mode].widgets[widgetId], geometry);
+      }
+    }
+    for (const widgetId of sharedIds) Object.assign(settings.shared[widgetId], layout.shared[widgetId]);
+    return settings;
+  }
   function editingMode() {
     try {
       const session = JSON.parse(localStorage.getItem(previewKey));
@@ -67,5 +131,8 @@
     } catch (_) { return; }
     window.dispatchEvent(new CustomEvent('hud-editing'));
   }
-  window.HUDSettings = { key, previewKey, widgets, modes, isShared, modeForState, available, normalize, load, save, editingMode, setEditingMode };
+  window.HUDSettings = {
+    key, previewKey, presetsKey, widgets, modes, isShared, modeForState, available, normalize, load, save,
+    loadPresets, savePreset, deletePreset, applyPreset, editingMode, setEditingMode
+  };
 })();
