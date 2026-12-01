@@ -4,6 +4,26 @@
   const previewKey = key + ':editing';
   const presetsKey = key + ':presets';
   const presetNameLimit = 60;
+  const et8Camera = { x: 38.9, y: 65.5, scale: 1 };
+  const builtInPresets = [{
+    id: 'builtin-esteo-exlantix-et8',
+    name: 'Esteo Exlantix ET8',
+    builtIn: true,
+    layout: {
+      profiles: {
+        navigation: { widgets: {
+          hudPanel: { x: 36.3, y: 45.8, scale: 1 },
+          hudPanelTop: et8Camera,
+          routeMap: { x: 73, y: 41.9, scale: 0.8 }
+        } },
+        radar: { widgets: { hudPanelTop: et8Camera } }
+      },
+      shared: {
+        gpsWidget: { x: 29.6, y: 10.7, scale: 1 },
+        clockWidget: { x: 1.8, y: 3.2, scale: 1 }
+      }
+    }
+  }];
   const widgets = [
     { id: 'hudPanel', name: 'Навигация' },
     { id: 'hudPanelTop', name: 'Камера' },
@@ -77,15 +97,15 @@
       && preset.layout?.profiles && preset.layout?.shared);
   }
   function loadPresets() {
-    try { return readPresets(); }
-    catch (_) { return []; }
+    try { return [...builtInPresets, ...readPresets()]; }
+    catch (_) { return [...builtInPresets]; }
   }
   function savePreset(name, settings) {
     name = typeof name === 'string' ? name.trim() : '';
     if (!name || name.length > presetNameLimit) return { ok: false, reason: 'invalid-name' };
     try {
       const presets = readPresets();
-      if (presets.some(preset => preset.name.toLowerCase() === name.toLowerCase())) {
+      if ([...builtInPresets, ...presets].some(preset => preset.name.toLowerCase() === name.toLowerCase())) {
         return { ok: false, reason: 'duplicate-name' };
       }
       const id = Date.now().toString(36) + '-' + Math.random().toString(36).slice(2);
@@ -95,6 +115,7 @@
     } catch (_) { return { ok: false, reason: 'storage' }; }
   }
   function deletePreset(id) {
+    if (builtInPresets.some(preset => preset.id === id)) return { ok: false, reason: 'built-in' };
     try {
       const presets = readPresets();
       const index = presets.findIndex(preset => preset.id === id);

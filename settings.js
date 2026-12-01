@@ -213,12 +213,19 @@
   const applyPresetButton = $('applyPreset');
   const deletePresetButton = $('deletePreset');
 
+  function refreshPresetActions() {
+    const option = presetList.selectedOptions[0];
+    applyPresetButton.disabled = !option?.value;
+    deletePresetButton.disabled = applyPresetButton.disabled || option.dataset.builtIn === 'true';
+  }
+
   function refreshPresets(selectedId = presetList.value) {
     const presets = store.loadPresets();
     const options = presets.map(preset => {
       const option = document.createElement('option');
       option.value = preset.id;
-      option.textContent = preset.name;
+      option.textContent = preset.builtIn ? `${preset.name} (встроенный)` : preset.name;
+      if (preset.builtIn) option.dataset.builtIn = 'true';
       return option;
     });
     if (!options.length) {
@@ -229,7 +236,8 @@
     }
     presetList.replaceChildren(...options);
     presetList.value = presets.some(preset => preset.id === selectedId) ? selectedId : options[0].value;
-    presetList.disabled = applyPresetButton.disabled = deletePresetButton.disabled = !presets.length;
+    presetList.disabled = !presets.length;
+    refreshPresetActions();
   }
 
   $('presetForm').addEventListener('submit', event => {
@@ -247,7 +255,10 @@
     refreshPresets(result.id);
     presetStatus.textContent = 'Пресет сохранён.';
   });
-  presetList.addEventListener('change', () => { presetStatus.textContent = ''; });
+  presetList.addEventListener('change', () => {
+    presetStatus.textContent = '';
+    refreshPresetActions();
+  });
   applyPresetButton.onclick = () => {
     const next = store.applyPreset(settings, presetList.value);
     if (!next) {
@@ -268,7 +279,9 @@
   deletePresetButton.onclick = () => {
     const result = store.deletePreset(presetList.value);
     refreshPresets();
-    presetStatus.textContent = result.ok ? 'Пресет удалён.' : 'Не удалось удалить пресет.';
+    if (result.ok) presetStatus.textContent = 'Пресет удалён.';
+    else if (result.reason === 'built-in') presetStatus.textContent = 'Встроенный пресет нельзя удалить.';
+    else presetStatus.textContent = 'Не удалось удалить пресет.';
   };
 
   document.querySelectorAll('[data-layout-mode]').forEach(button => {
