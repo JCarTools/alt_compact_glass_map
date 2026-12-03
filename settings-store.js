@@ -3,6 +3,9 @@
   const key = 'altCompactGlassSettings';
   const previewKey = key + ':editing';
   const presetsKey = key + ':presets';
+  const previewSizeKey = key + ':previewSize';
+  const defaultPreviewSize = Object.freeze({ width: 1000, height: 560 });
+  const previewSizeLimits = Object.freeze({ min: 160, max: 4096 });
   const presetNameLimit = 60;
   const et8Camera = { x: 38.9, y: 65.5, scale: 1 };
   const builtInPresets = [{
@@ -74,6 +77,22 @@
     try { localStorage.setItem(key, JSON.stringify(settings)); }
     catch (_) { return false; }
     window.dispatchEvent(new CustomEvent('hud-settings', { detail: settings }));
+    return true;
+  }
+  function validPreviewSize({ width, height }) {
+    return [width, height].every(value => Number.isInteger(value) && value >= previewSizeLimits.min && value <= previewSizeLimits.max);
+  }
+  function loadPreviewSize() {
+    try {
+      const size = JSON.parse(localStorage.getItem(previewSizeKey));
+      if (size && validPreviewSize(size)) return { width: size.width, height: size.height };
+    } catch (_) { /* Use the default when storage is unavailable or invalid. */ }
+    return { ...defaultPreviewSize };
+  }
+  function savePreviewSize(size) {
+    if (!validPreviewSize(size)) return false;
+    try { localStorage.setItem(previewSizeKey, JSON.stringify(size)); }
+    catch (_) { return false; }
     return true;
   }
   function snapshotLayout(value) {
@@ -154,6 +173,7 @@
   }
   window.HUDSettings = {
     key, previewKey, presetsKey, widgets, modes, isShared, modeForState, available, normalize, load, save,
+    previewSizeKey, defaultPreviewSize, previewSizeLimits, loadPreviewSize, savePreviewSize,
     loadPresets, savePreset, deletePreset, applyPreset, editingMode, setEditingMode
   };
 })();

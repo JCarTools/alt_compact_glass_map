@@ -59,6 +59,10 @@
     const clock = document.getElementById('clockWidget');
     if (clock.textContent !== value) clock.textContent = value;
   }
+  function refreshGeometry() {
+    apply(settings);
+    if (preview) window.dispatchEvent(new CustomEvent('hud-preview-geometry'));
+  }
   window.addEventListener('DOMContentLoaded', () => {
     if (preview) {
       document.body.classList.add('layout-preview');
@@ -69,17 +73,14 @@
     const timer = window.setInterval(() => { updateClock(); syncEditing(); }, 1000);
     window.addEventListener('pagehide', () => window.clearInterval(timer));
     apply(settings);
-    const observer = new ResizeObserver(() => {
-      apply(settings);
-      if (preview) window.dispatchEvent(new CustomEvent('hud-preview-geometry'));
-    });
+    const observer = new ResizeObserver(refreshGeometry);
     store.widgets.forEach(({ id }) => observer.observe(document.getElementById(id)));
     window.HUDLayout = { apply, setPreviewMode, rect(id) {
       const r = document.getElementById(id).getBoundingClientRect();
       return { x: r.x, y: r.y, width: r.width, height: r.height };
     } };
   });
-  window.addEventListener('resize', () => apply(settings));
+  window.addEventListener('resize', refreshGeometry);
   window.addEventListener('hud-settings', event => apply(event.detail));
   window.addEventListener('hud-editing', syncEditing);
   window.addEventListener('storage', event => {

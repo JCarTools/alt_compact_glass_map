@@ -13,13 +13,22 @@
   </header>
   <main>
     <section class="preview-panel">
-      <div class="section-heading"><h2>Расположение элементов</h2><span>Предпросмотр · 1000 × 560</span></div>
+      <div class="section-heading"><h2>Расположение элементов</h2><span id="previewSizeLabel">Предпросмотр · 1000 × 560</span></div>
       <div class="mode-switch" role="group" aria-label="Режим расположения">
         <button type="button" data-layout-mode="navigation" aria-pressed="true">Полная навигация</button>
         <button type="button" data-layout-mode="radar" aria-pressed="false">Только камера</button>
       </div>
       <p id="modeHint">Полная навигация: навигация, камера, карта, GPS и часы показаны принудительно.</p>
       <p>Перетащите элемент мышью или пальцем. Размер и точное положение задаются справа.</p>
+      <fieldset class="preview-size">
+        <legend>Размер поля предпросмотра</legend>
+        <div class="preview-size-controls">
+          <label>Ширина, px<input id="previewWidth" type="number" step="1" inputmode="numeric" value="1000"></label>
+          <label>Высота, px<input id="previewHeight" type="number" step="1" inputmode="numeric" value="560"></label>
+          <button type="button" id="resetPreviewSize">Вернуть 1000 × 560</button>
+        </div>
+        <p id="previewSizeStatus" role="status" aria-live="polite"></p>
+      </fieldset>
       <div id="previewArea"><div id="canvas"><iframe id="preview" src="index.html?preview=1" title="Предпросмотр HUD" tabindex="-1"></iframe><div id="handles"></div></div></div>
       <p class="hint">Пока открыты настройки, на проекции и здесь показаны все виджеты выбранного режима, даже выключенные. Данные демонстрационные, часы показывают время устройства. После закрытия вернутся реальные данные и сохранённая видимость.</p>
       <section class="presets" aria-labelledby="presetTitle">
@@ -43,7 +52,7 @@
       <h2>Элементы</h2>
       <p>Флажки задают видимость после выхода из настроек. У часов и GPS видимость, положение и размер общие для обоих режимов. Включённая шкала GPS появляется при получении данных о сигнале.</p>
       <div class="actions"><button id="showAll">Показать все</button><button id="hideAll">Скрыть все</button></div>
-      <p class="widget-list-hint">X и Y — положение в процентах от кадра. Масштаб и размер в пикселях показаны для предпросмотра 1000 × 560.</p>
+      <p class="widget-list-hint">X и Y — положение в процентах от кадра. Размер в пикселях рассчитан для текущего поля предпросмотра.</p>
       <div id="widgetList"></div>
       <fieldset><legend id="selectedName">Навигация</legend>
         <label>Размер <output id="scaleValue">100%</output><input id="scale" type="range" min="50" max="300" step="5" value="100"></label>

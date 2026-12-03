@@ -27,6 +27,11 @@
   const store = window.HUDSettings;
   const $ = id => document.getElementById(id);
   const frame = $('preview');
+  const previewArea = $('previewArea');
+  const canvas = $('canvas');
+  const previewWidth = $('previewWidth');
+  const previewHeight = $('previewHeight');
+  let previewSize = store.loadPreviewSize();
   let settings = store.load();
   let mode = 'navigation';
   let editingTimer = null;
@@ -75,7 +80,10 @@
   function position(id) {
     const item = settings.profiles[mode].widgets[id];
     const rect = api()?.rect(id);
-    return { x: item.x ?? (rect ? rect.x / 10 : 0), y: item.y ?? (rect ? rect.y / 5.6 : 0) };
+    return {
+      x: item.x ?? (rect ? rect.x * 100 / previewSize.width : 0),
+      y: item.y ?? (rect ? rect.y * 100 / previewSize.height : 0)
+    };
   }
   function refreshReadout(id, rect) {
     const { dimensions, coordinates } = rows.get(id);
@@ -83,8 +91,8 @@
     let positionText = 'X — · Y —';
     let sizeText = scale;
     if (rect && store.available(mode, id)) {
-      const x = coordinateFormat.format(rect.x / 10);
-      const y = coordinateFormat.format(rect.y / 5.6);
+      const x = coordinateFormat.format(rect.x * 100 / previewSize.width);
+      const y = coordinateFormat.format(rect.y * 100 / previewSize.height);
       positionText = `X ${x}% · Y ${y}%`;
       const width = Math.round(rect.width);
       const height = Math.round(rect.height);
@@ -165,9 +173,9 @@
     });
     handle.addEventListener('pointermove', event => {
       if (!drag || drag.id !== id || drag.pointer !== event.pointerId) return;
-      const x = Math.max(0, Math.min(1000 - drag.width, drag.left + (event.clientX - drag.x) / ratio));
-      const y = Math.max(0, Math.min(560 - drag.height, drag.top + (event.clientY - drag.y) / ratio));
-      update({ x: x / 10, y: y / 5.6 }, false);
+      const x = Math.max(0, Math.min(previewSize.width - drag.width, drag.left + (event.clientX - drag.x) / ratio));
+      const y = Math.max(0, Math.min(previewSize.height - drag.height, drag.top + (event.clientY - drag.y) / ratio));
+      update({ x: x * 100 / previewSize.width, y: y * 100 / previewSize.height }, false);
     });
     const finish = () => { if (drag?.id === id) { drag = null; persist(); } };
     handle.addEventListener('pointerup', finish);
@@ -299,16 +307,67 @@
       render();
     });
   });
-  new ResizeObserver(() => { ratio = $('previewArea').clientWidth / 1000; $('canvas').style.transform = `scale(${ratio})`; }).observe($('previewArea'));
+  function fitPreview() {
+    const areaWidth = previewArea.clientWidth;
+    const areaHeight = previewArea.clientHeight;
+    if (!areaWidth || !areaHeight) return;
+    ratio = Math.min(areaWidth / previewSize.width, areaHeight / previewSize.height);
+    canvas.style.left = `${(areaWidth - previewSize.width * ratio) / 2}px`;
+    canvas.style.top = `${(areaHeight - previewSize.height * ratio) / 2}px`;
+    canvas.style.transform = `scale(${ratio})`;
+  }
+  function renderPreviewSize() {
+    const { width, height } = previewSize;
+    previewWidth.value = String(width);
+    previewHeight.value = String(height);
+    $('previewSizeLabel').textContent = `Предпросмотр · ${width} × ${height}`;
+    previewArea.style.aspectRatio = `${width} / ${height}`;
+    canvas.style.width = `${width}px`;
+    canvas.style.height = `${height}px`;
+    fitPreview();
+  }
+  function setPreviewSize(size) {
+    const { min, max } = store.previewSizeLimits;
+    const status = $('previewSizeStatus');
+    if (![size.width, size.height].every(value => Number.isInteger(value) && value >= min && value <= max)) {
+      status.textContent = `Укажите ширину и высоту целыми числами от ${min} до ${max} px.`;
+      renderPreviewSize();
+      return;
+    }
+    if (!store.savePreviewSize(size)) {
+      status.textContent = 'Не удалось сохранить размер поля.';
+      renderPreviewSize();
+      return;
+    }
+    status.textContent = '';
+    drag = null;
+    previewSize = size;
+    renderPreviewSize();
+    render();
+  }
+  for (const [dimension, input] of [['width', previewWidth], ['height', previewHeight]]) {
+    input.min = String(store.previewSizeLimits.min);
+    input.max = String(store.previewSizeLimits.max);
+    input.onchange = () => setPreviewSize({ ...previewSize, [dimension]: input.valueAsNumber });
+  }
+  $('resetPreviewSize').onclick = () => setPreviewSize({ ...store.defaultPreviewSize });
+  new ResizeObserver(fitPreview).observe(previewArea);
   frame.addEventListener('load', () => {
     frame.contentWindow.addEventListener('hud-preview-geometry', refreshGeometry);
     render();
   });
   window.addEventListener('storage', event => {
+    if (event.key === store.previewSizeKey || event.key === null) {
+      drag = null;
+      previewSize = store.loadPreviewSize();
+      renderPreviewSize();
+      render();
+    }
     if (event.key === store.key || event.key === null) { settings = store.load(); render(); }
     if (event.key === store.presetsKey || event.key === null) refreshPresets();
   });
   refreshPresets();
+  renderPreviewSize();
   render();
   startEditing();
 })();
