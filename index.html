@@ -463,6 +463,7 @@
 
         .hud,
         .hud-top,
+        .route-time,
         .gps,
         .route-map{
           border:1px solid var(--glass-edge);
@@ -859,6 +860,9 @@
 </div>
 
 <div class="hud-row">
+
+<time id="arrivalTime" class="route-time" aria-label="Время прибытия" hidden></time>
+<span id="remainingTime" class="route-time" aria-label="Осталось в пути" hidden></span>
 
 <!-- ===== MINI HUD ===== -->
 

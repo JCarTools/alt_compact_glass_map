@@ -134,7 +134,8 @@
     refreshGeometry();
   }
   function update(patch, save = true) {
-    const pos = position(selected);
+    // Resizing alone should keep the time anchored to the manoeuvre.
+    const pos = store.isRouteTime(selected) && 'scale' in patch ? {} : position(selected);
     Object.assign(settings.profiles[mode].widgets[selected], pos, patch);
     settings = store.normalize(settings);
     render();
@@ -242,7 +243,12 @@
       option.textContent = 'Нет сохранённых пресетов';
       options.push(option);
     }
-    presetList.replaceChildren(...options);
+    if (presetList.replaceChildren) {
+      presetList.replaceChildren(...options);
+    } else {
+      presetList.textContent = '';
+      presetList.append(...options);
+    }
     presetList.value = presets.some(preset => preset.id === selectedId) ? selectedId : options[0].value;
     presetList.disabled = !presets.length;
     refreshPresetActions();
@@ -302,8 +308,8 @@
         option.setAttribute('aria-pressed', String(option.dataset.layoutMode === mode));
       });
       $('modeHint').textContent = mode === 'navigation'
-        ? 'Полная навигация: навигация, камера, карта, GPS и часы показаны принудительно.'
-        : 'Только камера: камера, GPS и часы показаны принудительно. Навигация и карта скрыты.';
+        ? 'В предпросмотре видны манёвр, время прибытия, остаток времени в пути, камера, карта, GPS и часы.'
+        : 'В предпросмотре видны камера, GPS и часы.';
       render();
     });
   });
@@ -321,6 +327,7 @@
     previewWidth.value = String(width);
     previewHeight.value = String(height);
     $('previewSizeLabel').textContent = `Предпросмотр · ${width} × ${height}`;
+    previewArea.style.cssText = `--preview-padding: ${height / width * 100}%;`;
     previewArea.style.aspectRatio = `${width} / ${height}`;
     canvas.style.width = `${width}px`;
     canvas.style.height = `${height}px`;

@@ -81,9 +81,40 @@
 const hudTop = document.getElementById('hudPanelTop');
 const hudRow = document.querySelector('.hud-row');
 const routeMap = document.getElementById("routeMap");
+const arrivalTime = document.getElementById('arrivalTime');
+const remainingTime = document.getElementById('remainingTime');
 //const turnUseTop = document.getElementById("turnUseTop");
 const distanceTop = document.getElementById("distanceTop");
 const limitTop = document.getElementById("limitTop");
+
+function formatRemaining(seconds) {
+    if (seconds < 60) return '< 1 мин';
+    const totalMinutes = Math.round(seconds / 60);
+    const hours = Math.floor(totalMinutes / 60);
+    const minutes = totalMinutes % 60;
+    if (!hours) return `${minutes} мин`;
+    return minutes ? `${hours} ч ${minutes} мин` : `${hours} ч`;
+}
+
+function updateRouteTime({ naviOn, arrivalTimeMillis, timeToFinishSeconds }) {
+    const valid = naviOn && Number.isInteger(arrivalTimeMillis) && arrivalTimeMillis > 0
+        && Number.isInteger(timeToFinishSeconds) && timeToFinishSeconds >= 0;
+    const arrival = valid ? new Date(arrivalTimeMillis) : null;
+    if (!arrival || !Number.isFinite(arrival.getTime())) {
+        arrivalTime.hidden = remainingTime.hidden = true;
+        arrivalTime.textContent = remainingTime.textContent = '';
+        return;
+    }
+
+    const clock = String(arrival.getHours()).padStart(2, '0') + ':' + String(arrival.getMinutes()).padStart(2, '0');
+    const remaining = formatRemaining(timeToFinishSeconds);
+    if (arrivalTime.textContent !== clock) arrivalTime.textContent = clock;
+    if (remainingTime.textContent !== remaining) {
+        remainingTime.textContent = remaining;
+        remainingTime.classList.toggle('long-duration', remaining.length > 8);
+    }
+    arrivalTime.hidden = remainingTime.hidden = false;
+}
 
 function layout(){
     const dualHud = state.navi && state.radar
@@ -139,7 +170,12 @@ window.HUDDemo = {
         if (demoMode === mode) return;
         demoMode = mode;
         if (mode) {
-            handleAndroidEvent('hud', { hudSenderType: 'NAVI', naviOn: mode === 'navigation', turnType: 3, turnDist: 350, nextRoad: 'Улица', speedLimit: 60 });
+            const timeToFinishSeconds = 42 * 60;
+            handleAndroidEvent('hud', {
+                hudSenderType: 'NAVI', naviOn: mode === 'navigation', turnType: 3,
+                turnDist: 350, nextRoad: 'Улица', speedLimit: 60,
+                timeToFinishSeconds, arrivalTimeMillis: Date.now() + timeToFinishSeconds * 1000
+            });
             handleAndroidEvent('hud', { hudSenderType: 'ARAD', aradarOn: true, remainDist: 500, speedLimit: 60 });
             handleAndroidEvent('GPSSignalQuality', { updateSignalQuality: 85 });
         } else {
@@ -200,7 +236,7 @@ if ("ARAD" == data.hudSenderType){
 
      if ("NAVI" == data.hudSenderType){
         state.navi = data.naviOn
-        layout()
+        updateRouteTime(data);
       if(data.naviOn){
         turnUse.setAttribute("href", map[data.turnType] || "#ico_straight");
 
@@ -244,34 +280,17 @@ if ("ARAD" == data.hudSenderType){
         road.innerText = ""
 
       }
+      layout()
     }
     }
 
 
-    //test();
-
-
-
-});
-
-//console.log("androidApi =", window.androidApi);
-const TOKEN = "SECURE_TOKEN_2025";
-const isLayoutPreview = new URLSearchParams(location.search).get('preview') === '1';
-
-if (!isLayoutPreview && window.androidApi && androidApi.onJsReady) {
-  androidApi.onJsReady(TOKEN);
-}
-
-if (!isLayoutPreview && window.androidApi && androidApi.setMiniMapTheme) {
-  androidApi.setMiniMapTheme(TOKEN, "night");
-}
-
-if (!isLayoutPreview && window.androidApi && androidApi.subscribeMiniMap) {
-  androidApi.subscribeMiniMap(TOKEN);
-}
-
-window.addEventListener("beforeunload", function(){
-  if (!isLayoutPreview && window.androidApi && androidApi.unsubscribeMiniMap) {
-    androidApi.unsubscribeMiniMap(TOKEN);
-  }
+    // The bridge can replay a pending NAVI event as soon as we signal readiness.
+    const api = window.androidApi;
+    if (!api || new URLSearchParams(location.search).get('preview') === '1') return;
+    const token = "SECURE_TOKEN_2025";
+    api.onJsReady?.(token);
+    api.setMiniMapTheme?.(token, "night");
+    api.subscribeMiniMap?.(token);
+    window.addEventListener("beforeunload", () => api.unsubscribeMiniMap?.(token));
 });

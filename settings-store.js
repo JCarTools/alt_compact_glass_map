@@ -30,6 +30,8 @@
   const widgets = [
     { id: 'hudPanel', name: 'Навигация' },
     { id: 'hudPanelTop', name: 'Камера' },
+    { id: 'arrivalTime', name: 'Прибытие' },
+    { id: 'remainingTime', name: 'Осталось в пути' },
     { id: 'gpsWidget', name: 'Сигнал GPS' },
     { id: 'routeMap', name: 'Мини-карта' },
     { id: 'clockWidget', name: 'Часы' }
@@ -38,10 +40,14 @@
   const modes = ['navigation', 'radar'];
   const sharedIds = ['gpsWidget', 'clockWidget'];
   const isShared = id => sharedIds.includes(id);
+  const isRouteTime = id => id === 'arrivalTime' || id === 'remainingTime';
   function normalizeWidgets(value) {
     const result = {};
     widgets.forEach(({ id }) => {
-      const item = value?.[id] || {};
+      // The former combined widget has only one position. Start the new pair
+      // in separate default positions, keeping its visibility and scale.
+      const old = isRouteTime(id) && value?.routeTime;
+      const item = value?.[id] || (old ? { visible: old.visible, scale: old.scale } : {});
       result[id] = {
         visible: item.visible !== false,
         x: clamp(item.x, 0, 100, null),
@@ -67,7 +73,7 @@
     return result;
   }
   function modeForState(state) { return state.navi ? 'navigation' : 'radar'; }
-  function available(mode, id) { return mode === 'navigation' || (id !== 'hudPanel' && id !== 'routeMap'); }
+  function available(mode, id) { return mode === 'navigation' || (id !== 'hudPanel' && id !== 'routeMap' && !isRouteTime(id)); }
   function load() {
     try { return normalize(JSON.parse(localStorage.getItem(key))); }
     catch (_) { return normalize(null); }
@@ -172,7 +178,7 @@
     window.dispatchEvent(new CustomEvent('hud-editing'));
   }
   window.HUDSettings = {
-    key, previewKey, presetsKey, widgets, modes, isShared, modeForState, available, normalize, load, save,
+    key, previewKey, presetsKey, widgets, modes, isShared, isRouteTime, modeForState, available, normalize, load, save,
     previewSizeKey, defaultPreviewSize, previewSizeLimits, loadPreviewSize, savePreviewSize,
     loadPresets, savePreset, deletePreset, applyPreset, editingMode, setEditingMode
   };
