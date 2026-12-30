@@ -12,19 +12,18 @@
   position: absolute;
   top: 0;
   right: calc(100% + 6px);
-  box-sizing: border-box;
-  height: 48px;
-  width: 86px;
+  box-sizing: content-box;
+  width: max-content;
+  padding: 8px 10px;
   transform-origin: top right;
   border-radius: 12px;
   color: #fff;
-  font: 700 17px/1.1 Roboto, Arial, sans-serif;
+  font: 700 17px/20px Roboto, Arial, sans-serif;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 .route-time:not([hidden]) { display: flex; align-items: center; justify-content: center; }
-#remainingTime { top: 52px; height: 35px; }
-.route-time.long-duration { font-size: 14px; word-spacing: -1px; }
+.route-time > span { flex: none; }
 .layout-slot > .route-time { right: auto; }
 .clock-widget { position:fixed; top:18px; left:18px; z-index:5; color:#fff; background:transparent; border:0; padding:0; font:600 28px/1.2 Arial,sans-serif; font-variant-numeric:tabular-nums; white-space:nowrap; text-shadow:0 2px 6px #0009; }
 .layout-editing *, .layout-editing *::before, .layout-editing *::after { animation:none !important; transition:none !important; }

@@ -7,11 +7,21 @@
   const gps = document.getElementById('gpsWidget');
   const arrival = document.getElementById('arrivalTime');
   const remaining = document.getElementById('remainingTime');
+  const arrivalValue = document.getElementById('arrivalValue');
+  const remainingValue = document.getElementById('remainingValue');
   let settings = store.load();
   let mode = 'radar';
   let editing = preview;
 
   const automatic = item => item.x === null || item.y === null;
+
+  function fitTimeFrames() {
+    // Measure the unscaled text so both frames can also shrink on a shorter ETA.
+    const width = Math.max(arrivalValue.offsetWidth, remainingValue.offsetWidth);
+    const size = width ? width + 'px' : '';
+    if (arrival.style.width !== size) arrival.style.width = remaining.style.width = size;
+    return arrival.offsetHeight || remaining.offsetHeight;
+  }
 
   function spaceForTimes(lowerOffset) {
     let shiftLeft = 0;
@@ -24,7 +34,7 @@
         if (!time.offsetWidth || slots.has(time.id)) continue;
         const rect = time.getBoundingClientRect();
         if (!slots.has('gpsWidget')) {
-          shiftLeft = Math.min(shiftLeft, rect.left - right - 6);
+          shiftLeft = Math.min(shiftLeft, Math.floor(rect.left - right - 6));
         } else {
           // Respect a manually positioned GPS indicator on narrower screens.
           const y = time === arrival ? top : top + lowerOffset;
@@ -43,12 +53,15 @@
   function apply(value) {
     settings = store.normalize(value);
     const widgets = settings.profiles[mode].widgets;
+    store.widgets.forEach(({ id }) => {
+      const hidden = editing ? !store.available(mode, id) : !widgets[id].visible;
+      document.getElementById(id).classList.toggle('user-hidden', hidden);
+    });
     const topScale = automatic(widgets.arrivalTime) ? widgets.arrivalTime.scale : 1;
-    const lowerOffset = (arrival.offsetHeight || 48) * topScale + 4;
+    const lowerOffset = fitTimeFrames() * topScale + 4;
     store.widgets.forEach(({ id }) => {
       const element = document.getElementById(id);
       const item = widgets[id];
-      element.classList.toggle('user-hidden', editing ? !store.available(mode, id) : !item.visible);
       const custom = !automatic(item);
       if (id === 'hudPanel') hudRow.classList.toggle('detached', custom || (!editing && !item.visible));
       const time = store.isRouteTime(id);
@@ -138,6 +151,9 @@
     apply(settings);
     const observer = new ResizeObserver(refreshGeometry);
     store.widgets.forEach(({ id }) => observer.observe(document.getElementById(id)));
+    observer.observe(hudRow);
+    observer.observe(arrivalValue);
+    observer.observe(remainingValue);
     window.HUDLayout = { apply, setPreviewMode, rect(id) {
       const r = document.getElementById(id).getBoundingClientRect();
       return { x: r.x, y: r.y, width: r.width, height: r.height };

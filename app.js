@@ -83,6 +83,8 @@ const hudRow = document.querySelector('.hud-row');
 const routeMap = document.getElementById("routeMap");
 const arrivalTime = document.getElementById('arrivalTime');
 const remainingTime = document.getElementById('remainingTime');
+const arrivalValue = document.getElementById('arrivalValue');
+const remainingValue = document.getElementById('remainingValue');
 //const turnUseTop = document.getElementById("turnUseTop");
 const distanceTop = document.getElementById("distanceTop");
 const limitTop = document.getElementById("limitTop");
@@ -102,17 +104,14 @@ function updateRouteTime({ naviOn, arrivalTimeMillis, timeToFinishSeconds }) {
     const arrival = valid ? new Date(arrivalTimeMillis) : null;
     if (!arrival || !Number.isFinite(arrival.getTime())) {
         arrivalTime.hidden = remainingTime.hidden = true;
-        arrivalTime.textContent = remainingTime.textContent = '';
+        arrivalValue.textContent = remainingValue.textContent = '';
         return;
     }
 
     const clock = String(arrival.getHours()).padStart(2, '0') + ':' + String(arrival.getMinutes()).padStart(2, '0');
     const remaining = formatRemaining(timeToFinishSeconds);
-    if (arrivalTime.textContent !== clock) arrivalTime.textContent = clock;
-    if (remainingTime.textContent !== remaining) {
-        remainingTime.textContent = remaining;
-        remainingTime.classList.toggle('long-duration', remaining.length > 8);
-    }
+    if (arrivalValue.textContent !== clock) arrivalValue.textContent = clock;
+    if (remainingValue.textContent !== remaining) remainingValue.textContent = remaining;
     arrivalTime.hidden = remainingTime.hidden = false;
 }
 
